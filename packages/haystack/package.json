@@ -55,13 +55,13 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@types/node": "22.20.5",
-    "@vitest/coverage-v8": "5.1.0",
+    "@types/node": "22.20.7",
+    "@vitest/coverage-v8": "5.1.2",
     "algosdk": "3.9.0",
     "publint": "0.3.25",
     "tsdown": "0.23.7",
     "typescript": "6.0.3",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   },
   "peerDependencies": {
     "algosdk": "^3.0.0"
