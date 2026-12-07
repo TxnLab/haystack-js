@@ -553,6 +553,8 @@ Plain object returned by [`newQuote()`](#routerclientnewquote). Extends the raw 
 | `slippage`  | Slippage sent with the quote request (if provided) | `number \| undefined` |
 | `launch`    | Bonding-curve details for a pre-bonding launch token (amounts as `bigint`) | `SwapLaunchQuote \| undefined` |
 | `signerType` | Key type the quote was requested for (`'ed25519'` when none was) | `'ed25519' \| 'falcon' \| undefined` |
+| `networkFee` | What the swap's Order Router group costs in ALGO besides the input, in microAlgos (`bigint`); absent without a route or from a router that doesn't report it | `bigint \| undefined` |
+| `networkFeeBreakdown` | `networkFee` by what it pays for: `fees` (transaction fees), `funding` (pool app calls' own fees) and `optIns` (0.1 ALGO for each asset the router isn't opted into yet), as `bigint` | `SwapNetworkFeeBreakdown \| undefined` |
 | `createdAt` | Timestamp when quote was created    | `number`              |
 
 **All properties from API response:**

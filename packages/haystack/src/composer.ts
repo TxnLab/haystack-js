@@ -22,6 +22,7 @@ import { DEFAULT_CONFIRMATION_ROUNDS, FALCON_EXTRA_FEE } from './constants'
 import { toSwapFirstStageQuote } from './firststage'
 import { toSwapLaunchQuote } from './launch'
 import { Logger } from './logger'
+import { toSwapNetworkFee } from './network-fee'
 import type { SwapMiddleware, SwapContext, QuoteContext } from './middleware'
 import type {
   FetchQuoteResponse,
@@ -1132,6 +1133,7 @@ export class SwapComposer {
             firstStage:
               this.quote.firstStage &&
               toSwapFirstStageQuote(this.quote.firstStage),
+            ...toSwapNetworkFee(this.quote),
             signerType: this.signerType,
             createdAt: Date.now(),
           }
