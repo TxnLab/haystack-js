@@ -16,6 +16,7 @@ import {
 import { toSwapFirstStageQuote } from './firststage'
 import { toSwapLaunchQuote } from './launch'
 import { Logger } from './logger'
+import { toSwapNetworkFee } from './network-fee'
 import { request } from './utils'
 import type { SwapMiddleware } from './middleware'
 import type {
@@ -378,7 +379,8 @@ export class RouterClient {
     }
 
     const response = await this.fetchQuote(adjustedParams)
-    const { launch, firstStage, ...rest } = response
+    const { launch, firstStage, networkFee, networkFeeBreakdown, ...rest } =
+      response
 
     return {
       ...rest,
@@ -388,6 +390,7 @@ export class RouterClient {
       slippage: adjustedParams.slippage,
       launch: launch && toSwapLaunchQuote(launch),
       firstStage: firstStage && toSwapFirstStageQuote(firstStage),
+      ...toSwapNetworkFee({ networkFee, networkFeeBreakdown }),
       // The caller's, should a middleware's adjusted params leave it out: the
       // router then plans without it, and the composer adds every extra fee
       signerType: adjustedParams.signerType ?? params.signerType ?? 'ed25519',

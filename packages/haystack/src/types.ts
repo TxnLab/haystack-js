@@ -289,6 +289,37 @@ export type SwapFirstStageQuote = Omit<FirstStageQuote, 'fromTax' | 'toTax'> & {
 }
 
 /**
+ * What a quote's Order Router group costs the swapper in ALGO besides the
+ * input, by what it pays for, in microAlgos. Its sum is the quote's
+ * `networkFee`.
+ */
+export interface NetworkFeeBreakdown {
+  /**
+   * The group's transaction fees, which the input transfer carries, with a
+   * Falcon signer's extra fee on each transaction of the group it signs
+   */
+  readonly fees: number
+  /**
+   * ALGO the group sends for pool app calls that charge their own fee
+   * (AlgoFi nanoswap pools); what a skipped call doesn't use comes back
+   */
+  readonly funding: number
+  /**
+   * 0.1 ALGO for each of the route's assets the Order Router isn't opted
+   * into yet, which stays with the router: a one-off cost of the first swap
+   * through that asset
+   */
+  readonly optIns: number
+}
+
+/**
+ * Normalized network fee breakdown on a SwapQuote, with amounts coerced to bigint
+ */
+export type SwapNetworkFeeBreakdown = {
+  readonly [K in keyof NetworkFeeBreakdown]: bigint
+}
+
+/**
  * Quote response from the Haystack Router API
  */
 export interface FetchQuoteResponse {
@@ -345,6 +376,20 @@ export interface FetchQuoteResponse {
    * ({@link FetchSwapTxnsResponse}), which `newSwap()` reads.
    */
   readonly signerType?: 'falcon'
+  /**
+   * What the swap's Order Router group costs the swapper in ALGO besides the
+   * input, in microAlgos: the sum of `networkFeeBreakdown`. For the group
+   * the router builds from this quote (its `signerType`, referrer and
+   * `maxGroupSize`), without a fixed-output headroom leg; it leaves out the
+   * transactions outside that group (the output and escrow opt-ins, a
+   * HayLaunch curve call, a First Stage wrap). Network fees only: the
+   * Haystack fee is in `quote`. Absent without a route (no quote, a
+   * pre-bonding HayLaunch token traded directly for its bonding asset) and
+   * from a router that doesn't report it yet.
+   */
+  readonly networkFee?: number
+  /** `networkFee` by what it pays for */
+  readonly networkFeeBreakdown?: NetworkFeeBreakdown
 }
 
 /**
@@ -354,7 +399,12 @@ export interface FetchQuoteResponse {
  */
 export type SwapQuote = Omit<
   FetchQuoteResponse,
-  'quote' | 'launch' | 'firstStage' | 'signerType'
+  | 'quote'
+  | 'launch'
+  | 'firstStage'
+  | 'signerType'
+  | 'networkFee'
+  | 'networkFeeBreakdown'
 > & {
   /**
    * The quoted output amount or input amount (coerced to bigint)
@@ -385,6 +435,16 @@ export type SwapQuote = Omit<
    * `fetchQuote()` response that echoes it
    */
   readonly signerType?: SignerType
+
+  /**
+   * What the swap's Order Router group costs the swapper in ALGO besides the
+   * input, in microAlgos (coerced to bigint); see
+   * {@link FetchQuoteResponse.networkFee}
+   */
+  readonly networkFee?: bigint
+
+  /** `networkFee` by what it pays for, in microAlgos (coerced to bigint) */
+  readonly networkFeeBreakdown?: SwapNetworkFeeBreakdown
 
   /** Timestamp when the quote was created (in milliseconds) */
   readonly createdAt: number
