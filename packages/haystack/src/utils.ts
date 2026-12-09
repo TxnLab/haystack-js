@@ -1,4 +1,30 @@
 /**
+ * The response header in which the router names why it refused a request
+ * (one of `ROUTER_ERROR_CODES`). Its bodies are plain text for people.
+ */
+export const ROUTER_ERROR_CODE_HEADER = 'X-Hayrouter-Error'
+
+/**
+ * The codes the router sends in `X-Hayrouter-Error`, which `HTTPError.code`
+ * carries. A router may add codes, so compare with these rather than listing
+ * every value.
+ */
+export const ROUTER_ERROR_CODES = {
+  /**
+   * `fetchQuote` (400): an asset of the quote isn't on the router's asset
+   * list. It doesn't exist, or no pool the router trades connects it, e.g.
+   * after its pools were emptied. Show it as not tradable rather than as an
+   * error. An asset the router lists but finds no route for gets a quote of
+   * 0 instead.
+   */
+  ASSET_NOT_TRADABLE: 'assetNotTradable',
+} as const
+
+/** A code from `ROUTER_ERROR_CODES` */
+export type RouterErrorCode =
+  (typeof ROUTER_ERROR_CODES)[keyof typeof ROUTER_ERROR_CODES]
+
+/**
  * HTTP error with status code and response data
  */
 export class HTTPError extends Error {
@@ -6,10 +32,27 @@ export class HTTPError extends Error {
     public status: number,
     public statusText: string,
     public data: unknown,
+    /**
+     * Why the router refused the request, from its `X-Hayrouter-Error`
+     * header (`ROUTER_ERROR_CODES`); undefined when it sent none
+     */
+    public code?: string,
   ) {
     super(`HTTP ${status} ${statusText}`)
     this.name = 'HTTPError'
   }
+}
+
+/**
+ * Whether a quote failed because the router has no liquidity for one of its
+ * assets (`ROUTER_ERROR_CODES.ASSET_NOT_TRADABLE`): show the asset as not
+ * tradable rather than as an error.
+ */
+export function isAssetNotTradableError(error: unknown): error is HTTPError {
+  return (
+    error instanceof HTTPError &&
+    error.code === ROUTER_ERROR_CODES.ASSET_NOT_TRADABLE
+  )
 }
 
 /**
@@ -69,6 +112,7 @@ export async function request<T>(
         response.status,
         response.statusText,
         JSON.stringify(errorData),
+        response.headers?.get(ROUTER_ERROR_CODE_HEADER) || undefined,
       )
     }
 

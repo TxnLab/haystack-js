@@ -461,7 +461,23 @@ try {
 }
 ```
 
-API errors are thrown as `HTTPError`, with the response's `status` and its body in `data`. When the router is too busy to compute a quote, it answers `503` with `Retry-After: 1`. The SDK waits that second and retries once. If the router is still busy, it throws the `503` for you to retry later. A `429` (rate limit) is thrown at once: wait its `Retry-After` before retrying.
+API errors are thrown as `HTTPError`, with the response's `status`, its body in `data`, and, when the router names why it refused the request, a `code` from `ROUTER_ERROR_CODES`. Match on `code`, not on the body's text. A quote for an asset the router has no liquidity for (it doesn't exist, or its pools were emptied) fails with `code` `assetNotTradable`, which `isAssetNotTradableError()` checks:
+
+```typescript
+import { isAssetNotTradableError } from '@txnlab/haystack-router'
+
+try {
+  const quote = await router.newQuote({ fromAssetId: 0, toAssetId, amount })
+} catch (error) {
+  if (isAssetNotTradableError(error)) {
+    // show the asset as not tradable, not as an error
+  } else {
+    throw error
+  }
+}
+```
+
+When the router is too busy to compute a quote, it answers `503` with `Retry-After: 1`. The SDK waits that second and retries once. If the router is still busy, it throws the `503` for you to retry later. A `429` (rate limit) is thrown at once: wait its `Retry-After` before retrying.
 
 ## API Reference
 

@@ -1,5 +1,66 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { request, HTTPError } from '../src/utils'
+import {
+  request,
+  HTTPError,
+  isAssetNotTradableError,
+  ROUTER_ERROR_CODES,
+} from '../src/utils'
+
+describe('router error codes', () => {
+  const originalFetch = global.fetch
+
+  afterEach(() => {
+    global.fetch = originalFetch
+  })
+
+  const refusal = (headers?: Headers) =>
+    vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      statusText: 'Bad Request',
+      headers,
+      json: async () => {
+        throw new Error('not JSON')
+      },
+      text: async () =>
+        'invalid assets: not found: 3801358439 (the router has no liquidity to quote)\n',
+    })
+
+  it('carries the X-Hayrouter-Error header as code', async () => {
+    global.fetch = refusal(
+      new Headers({ 'X-Hayrouter-Error': 'assetNotTradable' }),
+    )
+    const error = await request('https://api.example.com/fetchQuote').catch(
+      (e: unknown) => e,
+    )
+    expect(error).toBeInstanceOf(HTTPError)
+    expect((error as HTTPError).code).toBe(
+      ROUTER_ERROR_CODES.ASSET_NOT_TRADABLE,
+    )
+    expect((error as HTTPError).status).toBe(400)
+    expect(isAssetNotTradableError(error)).toBe(true)
+  })
+
+  it('leaves code undefined without the header', async () => {
+    for (const headers of [new Headers(), undefined]) {
+      global.fetch = refusal(headers)
+      const error = await request('https://api.example.com/fetchQuote').catch(
+        (e: unknown) => e,
+      )
+      expect(error).toBeInstanceOf(HTTPError)
+      expect((error as HTTPError).code).toBeUndefined()
+      expect(isAssetNotTradableError(error)).toBe(false)
+    }
+  })
+
+  it('isAssetNotTradableError is false for other errors', () => {
+    expect(isAssetNotTradableError(new Error('assetNotTradable'))).toBe(false)
+    expect(
+      isAssetNotTradableError(new HTTPError(400, 'Bad Request', '', 'other')),
+    ).toBe(false)
+    expect(isAssetNotTradableError(undefined)).toBe(false)
+  })
+})
 
 describe('HTTPError', () => {
   it('should create an HTTPError with status, statusText, and data', () => {
