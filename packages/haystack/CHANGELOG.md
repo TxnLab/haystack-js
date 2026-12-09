@@ -1,3 +1,10 @@
+# [3.7.0](https://github.com/TxnLab/haystack-js/compare/v3.6.0...v3.7.0) (2026-12-09)
+
+
+### Features
+
+* **client:** expose the router's error code as HTTPError.code ([#53](https://github.com/TxnLab/haystack-js/issues/53)) ([33ea4a4](https://github.com/TxnLab/haystack-js/commit/33ea4a4e0e4c3768cc7a56f13c8213a7efffae6b))
+
 # [3.6.0](https://github.com/TxnLab/haystack-js/compare/v3.5.0...v3.6.0) (2026-11-16)
 
 
